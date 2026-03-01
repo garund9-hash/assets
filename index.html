@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>저축 시뮬레이터</title>
+  <style>
+    :root {
+      --color-primary:    #3b82f6;
+      --color-secondary:  #f59e0b;
+      --color-success:    #10b981;
+      --color-muted:      #94a3b8;
+      --color-bg:         #f8fafc;
+      --color-surface:    #ffffff;
+      --color-border:     #e2e8f0;
+      --color-text:       #1e293b;
+      --color-text-muted: #64748b;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-bg);
+      color: var(--color-text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .app-header {
+      background: var(--color-primary);
+      color: white;
+      padding: 20px 24px;
+      text-align: center;
+    }
+    .app-header h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .app-header p  { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--color-text);
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 16px;
+      background: var(--color-primary);
+      border-radius: 2px;
+    }
+
+    /* ── 입력 패널 ── */
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .input-wrap { position: relative; }
+    .input-wrap input {
+      width: 100%;
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 36px 10px 12px;
+      font-size: 15px;
+      font-family: var(--font-sans);
+      text-align: right;
+      background: var(--color-surface);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      color: var(--color-text);
+    }
+    .input-wrap input:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+    }
+    .input-unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: var(--color-text-muted);
+      pointer-events: none;
+    }
+
+    .btn-row { display: flex; justify-content: center; margin-top: 8px; }
+    .btn-primary {
+      background: var(--color-primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 12px 40px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      letter-spacing: -0.01em;
+    }
+    .btn-primary:hover  { background: #2563eb; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* ── 요약 카드 ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .summary-card {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 20px 16px;
+      text-align: center;
+      background: var(--color-surface);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .summary-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .summary-year {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-text-muted);
+      margin-bottom: 8px;
+    }
+    .summary-main {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--color-primary);
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+    .summary-main .unit { font-size: 14px; font-weight: 600; }
+
+    .summary-rows { display: flex; flex-direction: column; gap: 5px; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .summary-row .lbl { color: var(--color-text-muted); }
+    .summary-row .val { font-weight: 600; }
+    .val-simple   { color: var(--color-secondary); }
+    .val-real     { color: var(--color-success); }
+    .val-paid     { color: var(--color-muted); }
+    .val-na       { color: var(--color-muted); font-style: italic; }
+
+    /* ── 차트 ── */
+    .chart-container { position: relative; height: 360px; }
+
+    /* ── 테이블 공통 ── */
+    .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      min-width: 560px;
+    }
+    .data-table th {
+      background: var(--color-bg);
+      padding: 10px 14px;
+      text-align: right;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--color-text-muted);
+      border-bottom: 2px solid var(--color-border);
+      white-space: nowrap;
+    }
+    .data-table th:first-child { text-align: center; }
+    .data-table td {
+      padding: 9px 14px;
+      text-align: right;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .data-table td:first-child { text-align: center; font-weight: 600; color: var(--color-text-muted); }
+    .data-table tbody tr:hover { background: #f1f5f9; }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+
+    .row-highlight {
+      background: #eff6ff !important;
+      font-weight: 700;
+    }
+    .row-highlight td:first-child { color: var(--color-primary); }
+
+    .tc-compound { color: var(--color-primary); }
+    .tc-simple   { color: var(--color-secondary); }
+    .tc-real     { color: var(--color-success); }
+    .tc-paid     { color: var(--color-muted); }
+
+    /* ── 시나리오 ── */
+    .scenario-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: 1.5px solid var(--color-border);
+      background: white;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--color-text-muted);
+      transition: all 0.15s;
+      font-family: var(--font-sans);
+    }
+    .tab-btn.active {
+      background: var(--color-primary);
+      color: white;
+      border-color: var(--color-primary);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .scenario-note {
+      font-size: 12px;
+      color: var(--color-text-muted);
+      margin-bottom: 12px;
+      background: var(--color-bg);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--color-primary);
+    }
+
+    /* ── 범례 칩 ── */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .legend-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--color-text-muted);
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .legend-dot.dashed {
+      border-radius: 0;
+      height: 3px;
+      width: 14px;
+      background: repeating-linear-gradient(
+        90deg, currentColor 0, currentColor 4px, transparent 4px, transparent 7px
+      );
+    }
+
+    /* ── 반응형 ── */
+    @media (max-width: 640px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .chart-container { height: 260px; }
+      .card { padding: 16px; }
+      .app-header h1 { font-size: 18px; }
+      .summary-main { font-size: 20px; }
+    }
+    @media (max-width: 480px) {
+      .input-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>저축 시뮬레이터</h1>
+  <p>매달 저축 + 연 수익률로 미래 자산을 예측해 보세요</p>
+</header>
+
+<main class="container">
+
+  <!-- 입력 패널 -->
+  <section class="card" id="input-panel">
+    <div class="card-title">조건 입력</div>
+    <div class="input-grid">
+      <div class="form-group">
+        <label>초기 자산</label>
+        <div class="input-wrap">
+          <input type="text" id="input-initial" value="0" inputmode="numeric" />
+          <span class="input-unit">원</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>월 저축액</label>
+        <div class="input-wrap">
+          <input type="text" id="input-monthly" value="500,000" inputmode="numeric" />
+          <span class="input-unit">원</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>연 수익률</label>
+        <div class="input-wrap">
+          <input type="number" id="input-rate" value="5" min="0" max="100" step="0.1" />
+          <span class="input-unit">%</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>인플레이션률</label>
+        <div class="input-wrap">
+          <input type="number" id="input-inflation" value="2" min="0" max="30" step="0.1" />
+          <span class="input-unit">%</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>시뮬레이션 기간</label>
+        <div class="input-wrap">
+          <input type="number" id="input-period" value="10" min="1" max="40" step="1" />
+          <span class="input-unit">년</span>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-calculate">계산하기</button>
+    </div>
+  </section>
+
+  <!-- 요약 카드 -->
+  <div class="summary-grid" id="summary-cards">
+    <div class="summary-card" id="card-3">
+      <div class="summary-year">3년 후</div>
+      <div class="summary-main" id="card-3-main">—</div>
+      <div class="summary-rows">
+        <div class="summary-row"><span class="lbl">단리</span><span class="val val-simple" id="card-3-simple">—</span></div>
+        <div class="summary-row"><span class="lbl">실질가치(복리)</span><span class="val val-real" id="card-3-real">—</span></div>
+        <div class="summary-row"><span class="lbl">총 납입</span><span class="val val-paid" id="card-3-paid">—</span></div>
+      </div>
+    </div>
+    <div class="summary-card" id="card-5">
+      <div class="summary-year">5년 후</div>
+      <div class="summary-main" id="card-5-main">—</div>
+      <div class="summary-rows">
+        <div class="summary-row"><span class="lbl">단리</span><span class="val val-simple" id="card-5-simple">—</span></div>
+        <div class="summary-row"><span class="lbl">실질가치(복리)</span><span class="val val-real" id="card-5-real">—</span></div>
+        <div class="summary-row"><span class="lbl">총 납입</span><span class="val val-paid" id="card-5-paid">—</span></div>
+      </div>
+    </div>
+    <div class="summary-card" id="card-10">
+      <div class="summary-year">10년 후</div>
+      <div class="summary-main" id="card-10-main">—</div>
+      <div class="summary-rows">
+        <div class="summary-row"><span class="lbl">단리</span><span class="val val-simple" id="card-10-simple">—</span></div>
+        <div class="summary-row"><span class="lbl">실질가치(복리)</span><span class="val val-real" id="card-10-real">—</span></div>
+        <div class="summary-row"><span class="lbl">총 납입</span><span class="val val-paid" id="card-10-paid">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 차트 -->
+  <section class="card" id="chart-section">
+    <div class="card-title">자산 성장 추이</div>
+    <div class="legend-row">
+      <span class="legend-chip"><span class="legend-dot" style="background:#3b82f6"></span>복리 (명목)</span>
+      <span class="legend-chip"><span class="legend-dot" style="background:#f59e0b"></span>단리 (명목)</span>
+      <span class="legend-chip"><span class="legend-dot" style="background:#10b981"></span>복리 (실질·인플레 반영)</span>
+      <span class="legend-chip"><span class="legend-dot" style="background:#94a3b8"></span>총 납입 원금</span>
+    </div>
+    <div class="chart-container">
+      <canvas id="growthChart"></canvas>
+    </div>
+  </section>
+
+  <!-- 연도별 테이블 -->
+  <section class="card" id="table-section">
+    <div class="card-title">연도별 자산 상세</div>
+    <div class="table-wrapper">
+      <table class="data-table" id="yearly-table">
+        <thead>
+          <tr>
+            <th>연도</th>
+            <th class="tc-compound">복리 (명목)</th>
+            <th class="tc-simple">단리 (명목)</th>
+            <th class="tc-real">복리 (실질)</th>
+            <th class="tc-paid">총 납입</th>
+            <th>복리 이익</th>
+          </tr>
+        </thead>
+        <tbody id="yearly-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 시나리오 비교 -->
+  <section class="card" id="scenario-section">
+    <div class="card-title">시나리오 비교</div>
+    <div class="scenario-tabs">
+      <button class="tab-btn active" data-tab="saving">월 저축액 비교</button>
+      <button class="tab-btn" data-tab="rate">수익률 비교</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-saving">
+      <p class="scenario-note" id="note-saving">현재 입력된 연 수익률·초기자산 고정, 복리 기준</p>
+      <div class="table-wrapper">
+        <table class="data-table" id="saving-table">
+          <thead>
+            <tr>
+              <th>월 저축액</th>
+              <th>3년 후</th>
+              <th>5년 후</th>
+              <th>10년 후</th>
+            </tr>
+          </thead>
+          <tbody id="saving-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-rate">
+      <p class="scenario-note" id="note-rate">현재 입력된 월 저축액·초기자산 고정, 복리 기준</p>
+      <div class="table-wrapper">
+        <table class="data-table" id="rate-table">
+          <thead>
+            <tr>
+              <th>연 수익률</th>
+              <th>3년 후</th>
+              <th>5년 후</th>
+              <th>10년 후</th>
+            </tr>
+          </thead>
+          <tbody id="rate-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+const SavingsSimulator = (() => {
+  let state = {
+    initial: 0,
+    monthly: 500000,
+    rate: 5,
+    inflation: 2,
+    period: 10
+  };
+
+  let chartInstance = null;
+
+  // ── 계산 함수 ──────────────────────────────────────
+
+  function calcCompound(months) {
+    const r = state.rate / 100 / 12;
+    const n = months;
+    const P0 = state.initial;
+    const M = state.monthly;
+    const inflRate = state.inflation / 100;
+    const years = n / 12;
+
+    let fvInitial, fvAnnuity;
+    if (r === 0) {
+      fvInitial = P0;
+      fvAnnuity = M * n;
+    } else {
+      const factor = Math.pow(1 + r, n);
+      fvInitial = P0 * factor;
+      fvAnnuity = M * (factor - 1) / r;
+    }
+
+    const nominal = fvInitial + fvAnnuity;
+    const real = years > 0 ? nominal / Math.pow(1 + inflRate, years) : nominal;
+    const totalPaid = P0 + M * n;
+
+    return { nominal, real, totalPaid };
+  }
+
+  function calcSimple(months) {
+    const r = state.rate / 100 / 12;
+    const P0 = state.initial;
+    const M = state.monthly;
+    const inflRate = state.inflation / 100;
+    const years = months / 12;
+
+    let principal = P0;
+    let totalInterest = 0;
+
+    for (let k = 0; k < months; k++) {
+      totalInterest += principal * r;
+      principal += M;
+    }
+
+    const nominal = principal + totalInterest;
+    const real = years > 0 ? nominal / Math.pow(1 + inflRate, years) : nominal;
+    const totalPaid = P0 + M * months;
+
+    return { nominal, real, totalPaid };
+  }
+
+  function buildYearlyTimeSeries() {
+    const data = {
+      years: [], compound: [], simple: [],
+      real_compound: [], totalPaid: []
+    };
+
+    for (let y = 0; y <= state.period; y++) {
+      const months = y * 12;
+      const c = calcCompound(months);
+      const s = calcSimple(months);
+
+      data.years.push(y);
+      data.compound.push(Math.round(c.nominal));
+      data.simple.push(Math.round(s.nominal));
+      data.real_compound.push(Math.round(c.real));
+      data.totalPaid.push(Math.round(c.totalPaid));
+    }
+
+    return data;
+  }
+
+  // ── 시나리오 ──────────────────────────────────────
+
+  function buildSavingScenarios() {
+    const amounts = [100000, 300000, 500000, 1000000, 2000000];
+    const checkpoints = [3, 5, 10];
+    const origMonthly = state.monthly;
+
+    const rows = amounts.map(amount => {
+      state.monthly = amount;
+      const row = { amount };
+      checkpoints.forEach(y => {
+        row[`y${y}`] = state.period >= y ? Math.round(calcCompound(y * 12).nominal) : null;
+      });
+      return row;
+    });
+
+    state.monthly = origMonthly;
+    return rows;
+  }
+
+  function buildRateScenarios() {
+    const rates = [1, 3, 5, 7, 10, 15];
+    const checkpoints = [3, 5, 10];
+    const origRate = state.rate;
+
+    const rows = rates.map(r => {
+      state.rate = r;
+      const row = { rate: r };
+      checkpoints.forEach(y => {
+        row[`y${y}`] = state.period >= y ? Math.round(calcCompound(y * 12).nominal) : null;
+      });
+      return row;
+    });
+
+    state.rate = origRate;
+    return rows;
+  }
+
+  // ── 포맷 함수 ──────────────────────────────────────
+
+  function fmtKRW(num) {
+    return new Intl.NumberFormat('ko-KR').format(Math.round(num)) + '원';
+  }
+
+  function fmtShort(num) {
+    if (num >= 100_000_000) return (num / 100_000_000).toFixed(1) + '억';
+    if (num >= 10_000)      return Math.round(num / 10_000) + '만';
+    return Math.round(num) + '원';
+  }
+
+  function fmtShortLabeled(num) {
+    if (num >= 100_000_000) {
+      const eok = num / 100_000_000;
+      const man = Math.round((eok % 1) * 10000);
+      return man > 0
+        ? `${Math.floor(eok)}억 ${man.toLocaleString()}만`
+        : `${eok.toFixed(1)}억`;
+    }
+    if (num >= 10_000) return Math.round(num / 10_000).toLocaleString() + '만원';
+    return Math.round(num).toLocaleString() + '원';
+  }
+
+  function parseCurrency(id) {
+    const raw = document.getElementById(id).value.replace(/,/g, '');
+    return parseFloat(raw) || 0;
+  }
+
+  // ── 렌더링 ──────────────────────────────────────
+
+  function renderSummaryCards(ts) {
+    const checkpoints = [3, 5, 10];
+    checkpoints.forEach(yr => {
+      const el_main   = document.getElementById(`card-${yr}-main`);
+      const el_simple = document.getElementById(`card-${yr}-simple`);
+      const el_real   = document.getElementById(`card-${yr}-real`);
+      const el_paid   = document.getElementById(`card-${yr}-paid`);
+
+      if (state.period < yr) {
+        el_main.innerHTML = '<span class="val-na">기간 부족</span>';
+        el_simple.textContent = '—';
+        el_real.textContent   = '—';
+        el_paid.textContent   = '—';
+        return;
+      }
+
+      const idx = yr;
+      const compound = ts.compound[idx];
+      const simple   = ts.simple[idx];
+      const real     = ts.real_compound[idx];
+      const paid     = ts.totalPaid[idx];
+
+      el_main.innerHTML   = fmtShortLabeled(compound);
+      el_simple.textContent = fmtShortLabeled(simple);
+      el_real.textContent   = fmtShortLabeled(real);
+      el_paid.textContent   = fmtShortLabeled(paid);
+    });
+  }
+
+  function renderTable(ts) {
+    const tbody = document.getElementById('yearly-tbody');
+    let html = '';
+
+    for (let i = 0; i < ts.years.length; i++) {
+      const yr     = ts.years[i];
+      const comp   = ts.compound[i];
+      const simp   = ts.simple[i];
+      const real   = ts.real_compound[i];
+      const paid   = ts.totalPaid[i];
+      const profit = comp - paid;
+
+      const isHighlight = (yr === 3 || yr === 5 || yr === 10);
+      const rowClass = isHighlight ? ' class="row-highlight"' : '';
+
+      html += `<tr${rowClass}>
+        <td>${yr}년</td>
+        <td class="tc-compound">${fmtKRW(comp)}</td>
+        <td class="tc-simple">${fmtKRW(simp)}</td>
+        <td class="tc-real">${fmtKRW(real)}</td>
+        <td class="tc-paid">${fmtKRW(paid)}</td>
+        <td style="color:${profit >= 0 ? '#10b981' : '#ef4444'}">${profit >= 0 ? '+' : ''}${fmtKRW(profit)}</td>
+      </tr>`;
+    }
+
+    tbody.innerHTML = html;
+  }
+
+  function renderChart(ts) {
+    const ctx = document.getElementById('growthChart').getContext('2d');
+
+    const datasets = [
+      {
+        label: '복리 (명목)',
+        data: ts.compound,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.06)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        borderWidth: 2.5,
+      },
+      {
+        label: '단리 (명목)',
+        data: ts.simple,
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245,158,11,0.06)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        borderWidth: 2.5,
+      },
+      {
+        label: '복리 (실질)',
+        data: ts.real_compound,
+        borderColor: '#10b981',
+        backgroundColor: 'transparent',
+        fill: false,
+        tension: 0.4,
+        pointRadius: 2,
+        pointHoverRadius: 5,
+        borderWidth: 2,
+        borderDash: [6, 3],
+      },
+      {
+        label: '총 납입 원금',
+        data: ts.totalPaid,
+        borderColor: '#94a3b8',
+        backgroundColor: 'transparent',
+        fill: false,
+        tension: 0,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        borderWidth: 1.5,
+        borderDash: [4, 4],
+      }
+    ];
+
+    if (chartInstance) {
+      chartInstance.data.labels = ts.years;
+      chartInstance.data.datasets = datasets;
+      chartInstance.update('active');
+    } else {
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels: ts.years, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => `${items[0].label}년 후`,
+                label: (item) => ` ${item.dataset.label}: ${fmtKRW(item.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: '경과 년도', color: '#94a3b8', font: { size: 11 } },
+              ticks: {
+                callback: (v) => `${v}년`,
+                color: '#94a3b8',
+                font: { size: 11 }
+              },
+              grid: { color: '#f1f5f9' }
+            },
+            y: {
+              title: { display: true, text: '자산', color: '#94a3b8', font: { size: 11 } },
+              ticks: {
+                callback: (v) => fmtShort(v),
+                color: '#94a3b8',
+                font: { size: 11 }
+              },
+              grid: { color: '#f1f5f9' }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  function renderSavingScenarios() {
+    const rows = buildSavingScenarios();
+    const tbody = document.getElementById('saving-tbody');
+    let html = '';
+
+    rows.forEach(row => {
+      const isMatch = row.amount === state.monthly;
+      const cls = isMatch ? ' class="row-highlight"' : '';
+
+      const cell = (val) => val === null
+        ? '<td class="val-na">—</td>'
+        : `<td>${fmtKRW(val)}</td>`;
+
+      html += `<tr${cls}>
+        <td>${fmtKRW(row.amount)}/월${isMatch ? ' ◀' : ''}</td>
+        ${cell(row.y3)}
+        ${cell(row.y5)}
+        ${cell(row.y10)}
+      </tr>`;
+    });
+
+    tbody.innerHTML = html;
+
+    document.getElementById('note-saving').textContent =
+      `연 수익률 ${state.rate}%, 초기 자산 ${fmtKRW(state.initial)} 고정 (복리 기준)`;
+  }
+
+  function renderRateScenarios() {
+    const rows = buildRateScenarios();
+    const tbody = document.getElementById('rate-tbody');
+    let html = '';
+
+    rows.forEach(row => {
+      const isMatch = Math.abs(row.rate - state.rate) < 0.05;
+      const cls = isMatch ? ' class="row-highlight"' : '';
+
+      const cell = (val) => val === null
+        ? '<td class="val-na">—</td>'
+        : `<td>${fmtKRW(val)}</td>`;
+
+      html += `<tr${cls}>
+        <td>${row.rate}%${isMatch ? ' ◀' : ''}</td>
+        ${cell(row.y3)}
+        ${cell(row.y5)}
+        ${cell(row.y10)}
+      </tr>`;
+    });
+
+    tbody.innerHTML = html;
+
+    document.getElementById('note-rate').textContent =
+      `월 저축액 ${fmtKRW(state.monthly)}, 초기 자산 ${fmtKRW(state.initial)} 고정 (복리 기준)`;
+  }
+
+  // ── 입력 읽기 ──────────────────────────────────────
+
+  function readInputs() {
+    state.initial   = parseCurrency('input-initial');
+    state.monthly   = parseCurrency('input-monthly');
+    state.rate      = parseFloat(document.getElementById('input-rate').value)      || 0;
+    state.inflation = parseFloat(document.getElementById('input-inflation').value) || 0;
+    state.period    = Math.max(1, Math.min(40, parseInt(document.getElementById('input-period').value) || 10));
+  }
+
+  // ── 진입점 ──────────────────────────────────────
+
+  function run() {
+    readInputs();
+    const ts = buildYearlyTimeSeries();
+    renderSummaryCards(ts);
+    renderTable(ts);
+    renderChart(ts);
+    renderSavingScenarios();
+    renderRateScenarios();
+  }
+
+  return { run };
+})();
+
+// ── 이벤트 바인딩 ──────────────────────────────────
+
+document.getElementById('btn-calculate').addEventListener('click', SavingsSimulator.run);
+
+// 콤마 자동 포맷 (원 단위 입력 필드)
+['input-initial', 'input-monthly'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    const raw = el.value.replace(/[^0-9]/g, '');
+    el.value = raw ? parseInt(raw, 10).toLocaleString('ko-KR') : '';
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') SavingsSimulator.run();
+  });
+});
+
+['input-rate', 'input-inflation', 'input-period'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') SavingsSimulator.run();
+  });
+});
+
+// 탭 전환
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+  });
+});
+
+// 초기 실행
+window.addEventListener('DOMContentLoaded', SavingsSimulator.run);
+</script>
+</body>
+</html>
